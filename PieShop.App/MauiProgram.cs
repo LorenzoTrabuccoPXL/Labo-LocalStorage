@@ -31,7 +31,18 @@ namespace PieShop.App
             builder.Services.AddSingleton<INavigationService,MauiNavigationService>();
             builder.Services.AddSingleton<HttpClient>(sp =>
             {
-                return new HttpClient()
+                var handler = new HttpClientHandler
+                {
+                    ServerCertificateCustomValidationCallback = (message, cert, chain, errors) =>
+                    {
+                        if (errors == System.Net.Security.SslPolicyErrors.None)
+                            return true;
+
+                        return message?.RequestUri?.Host is "10.0.2.2" or "localhost";
+                    }
+                };
+
+                return new HttpClient(handler)
                 {
                     BaseAddress = new Uri(DeviceInfo.Platform == DevicePlatform.Android ? "http://10.0.2.2:5051/api/" : "http://localhost:5051/api/"),
                     Timeout = TimeSpan.FromSeconds(10)
